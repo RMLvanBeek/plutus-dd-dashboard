@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plutus Vaults DD Dashboard | Arbitrum L2</title>
+    <meta name="description" content="Due diligence dashboard for Plutus vaults (plvHEDGE, plvDOLO, plvLOOP) on Arbitrum - tracking deposits, withdrawals, NAV, returns, and trade activity">
+    
+    <!-- External Dependencies -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Local Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dark-theme">
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-section">
+                    <i class="fas fa-chart-line logo-icon"></i>
+                    <h1 class="logo-text">Plutus Vaults DD</h1>
+                    <span class="beta-badge">Arbitrum L2</span>
+                </div>
+                <div class="header-controls">
+                    <button class="theme-toggle" id="themeToggle">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="last-updated">
+                        <i class="fas fa-clock"></i>
+                        <span id="lastUpdated">Last updated: --</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Vault Selector -->
+            <section class="vault-selector">
+                <div class="tabs">
+                    <button class="tab-button active" data-vault="plvHEDGE">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>plvHEDGE</span>
+                        <small>Hedge Vault</small>
+                    </button>
+                    <button class="tab-button" data-vault="plvDOLO">
+                        <i class="fas fa-gem"></i>
+                        <span>plvDOLO</span>
+                        <small>Dolomite Vault</small>
+                    </button>
+                    <button class="tab-button" data-vault="plvLOOP">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>plvLOOP</span>
+                        <small>Loop Vault</small>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Vault Info Banner -->
+            <section class="vault-info" id="vaultInfo">
+                <div class="vault-details">
+                    <div class="vault-name">
+                        <h2 id="vaultName">plvHEDGE - Plutus Hedge Token</h2>
+                        <span class="vault-address" id="vaultAddress">0x58bfc95a864e18e8f3041d2fcd3418f48393fe6a</span>
+                    </div>
+                    <div class="vault-meta">
+                        <span class="decimals" id="vaultDecimals">6 Decimals</span>
+                        <span class="proxy-type" id="proxyType">ERC1967 Proxy</span>
+                        <a href="#" class="arbiscan-link" id="arbiscanLink" target="_blank">
+                            <i class="fas fa-external-link-alt"></i> View on Arbiscan
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KPI Dashboard -->
+            <section class="kpi-dashboard">
+                <div class="kpi-grid">
+                    <div class="kpi-card aum-card">
+                        <div class="kpi-header">
+                            <i class="fas fa-coins"></i>
+                            <h3>AUM Proxy</h3>
+                        </div>
+                        <div class="kpi-value" id="aumValue">--</div>
+                        <div class="kpi-change" id="aumChange">--</div>
+                    </div>
+                    
+                    <div class="kpi-card return-card">
+                        <div class="kpi-header">
+                            <i class="fas fa-chart-line"></i>
+                            <h3>Monthly Return</h3>
+                        </div>
+                        <div class="kpi-value" id="returnValue">--</div>
+                        <div class="kpi-change" id="returnChange">--</div>
+                    </div>
+                    
+                    <div class="kpi-card sharpe-card">
+                        <div class="kpi-header">
+                            <i class="fas fa-balance-scale"></i>
+                            <h3>Sharpe Ratio</h3>
+                        </div>
+                        <div class="kpi-value" id="sharpeValue">--</div>
+                        <div class="kpi-change" id="sharpeChange">Annualized</div>
+                    </div>
+                    
+                    <div class="kpi-card dd-card">
+                        <div class="kpi-header">
+                            <i class="fas fa-arrow-down"></i>
+                            <h3>Max Drawdown</h3>
+                        </div>
+                        <div class="kpi-value" id="ddValue">--</div>
+                        <div class="kpi-change" id="ddChange">Peak to trough</div>
+                    </div>
+                    
+                    <div class="kpi-card trades-card">
+                        <div class="kpi-header">
+                            <i class="fas fa-exchange-alt"></i>
+                            <h3>Trades (30d)</h3>
+                        </div>
+                        <div class="kpi-value" id="tradesValue">--</div>
+                        <div class="kpi-change" id="tradesChange">--</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Grid -->
+            <section class="charts-section">
+                <div class="charts-grid">
+                    <!-- Daily Flows Chart -->
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-chart-bar"></i> Daily In/Outflow</h3>
+                            <div class="chart-controls">
+                                <button class="export-btn" onclick="exportChartData('flows')">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="flowsChart" style="height: 400px;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- NAV Chart -->
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-line-chart"></i> NAV Proxy & CUMMAX</h3>
+                            <div class="chart-controls">
+                                <button class="export-btn" onclick="exportChartData('nav')">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="navChart" style="height: 400px;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Returns Chart -->
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-chart-column"></i> Monthly Returns</h3>
+                            <div class="chart-controls">
+                                <button class="export-btn" onclick="exportChartData('returns')">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="returnsChart" style="height: 400px;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Trade Activity Chart -->
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3><i class="fas fa-chart-area"></i> Trade Activity</h3>
+                            <div class="chart-controls">
+                                <button class="export-btn" onclick="exportChartData('trades')">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="tradesChart" style="height: 400px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Export Section -->
+            <section class="export-section">
+                <div class="export-container">
+                    <h3><i class="fas fa-file-export"></i> Export Data</h3>
+                    <p>Download comprehensive vault data for due diligence documentation</p>
+                    <div class="export-buttons">
+                        <button class="export-btn primary" onclick="exportAllData('csv')">
+                            <i class="fas fa-file-csv"></i> Export CSV
+                        </button>
+                        <button class="export-btn primary" onclick="exportAllData('xlsx')">
+                            <i class="fas fa-file-excel"></i> Export Excel
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="data-sources">
+                    <h4>Data Sources</h4>
+                    <div class="source-links">
+                        <a href="https://dune.com/queries/3234567" target="_blank">
+                            <i class="fas fa-database"></i> Dune Analytics
+                        </a>
+                        <a href="https://arbiscan.io/" target="_blank">
+                            <i class="fas fa-search"></i> Arbiscan
+                        </a>
+                        <a href="https://app.camelot.exchange/" target="_blank">
+                            <i class="fas fa-exchange-alt"></i> Camelot DEX
+                        </a>
+                    </div>
+                </div>
+                <div class="methodology">
+                    <h4>Methodology</h4>
+                    <p>NAV proxy calculated from cumulative deposits minus withdrawals. Risk metrics use daily returns. Trade data aggregated from DEX transactions.</p>
+                </div>
+                <div class="disclaimer">
+                    <p><strong>Disclaimer:</strong> This dashboard is for informational purposes only. Data may have delays or inaccuracies. Not financial advice.</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Plutus Vaults DD Dashboard. Built for Arbitrum L2 ecosystem.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading vault data...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/script.js"></script>
+</body>
+</html>
