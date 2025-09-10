@@ -3,6 +3,9 @@
 // Global variables
 let currentVault = 'plvHEDGE';
 let charts = {};
+let refreshInterval = null;
+let isAutoRefresh = false;
+let refreshIntervalMinutes = 5; // Default refresh interval
 
 // Initialize dashboard when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
@@ -22,6 +25,9 @@ function initializeDashboard() {
     // Set up event listeners
     setupEventListeners();
     
+    // Initialize refresh system
+    initializeRefreshSystem();
+    
     // Update last updated timestamp
     updateTimestamp();
     
@@ -29,6 +35,9 @@ function initializeDashboard() {
     setTimeout(() => {
         loadVaultData(currentVault);
         showLoading(false);
+        
+        // Initialize refresh system after initial load
+        console.log('✅ Dashboard initialized with live refresh capability');
     }, 1500);
 }
 
@@ -68,6 +77,16 @@ function setupEventListeners() {
     
     // Window resize handler for chart responsiveness
     window.addEventListener('resize', debounce(handleResize, 250));
+    
+    // Refresh control event listeners
+    const manualRefreshBtn = document.getElementById('manualRefresh');
+    manualRefreshBtn.addEventListener('click', handleManualRefresh);
+    
+    const autoRefreshToggle = document.getElementById('autoRefreshToggle');
+    autoRefreshToggle.addEventListener('click', toggleAutoRefresh);
+    
+    const refreshIntervalSelect = document.getElementById('refreshInterval');
+    refreshIntervalSelect.addEventListener('change', updateRefreshInterval);
 }
 
 // Toggle theme function
@@ -124,13 +143,35 @@ function loadVaultData(vaultSymbol) {
     // Update vault information
     updateVaultInfo(vaultInfo.config);
     
-    // Update KPI tiles
-    updateKPIs(vaultInfo.data.kpis);
+    // Update KPI tiles with animation
+    updateKPIsWithAnimation(vaultInfo.data.kpis);
     
     // Update charts
     updateCharts(vaultInfo.data);
     
+    // Update timestamp
+    updateTimestamp();
+    
     console.log(`✅ ${vaultSymbol} data loaded successfully`);
+}
+
+// Enhanced KPI update with animation
+function updateKPIsWithAnimation(kpis) {
+    // Add fade-out class
+    const kpiCards = document.querySelectorAll('.kpi-card');
+    kpiCards.forEach(card => card.classList.add('updating'));
+    
+    setTimeout(() => {
+        // Update KPIs
+        updateKPIs(kpis);
+        
+        // Remove updating class and add updated class
+        kpiCards.forEach(card => {
+            card.classList.remove('updating');
+            card.classList.add('updated');
+            setTimeout(() => card.classList.remove('updated'), 500);
+        });
+    }, 200);
 }
 
 // Update vault information banner
@@ -652,6 +693,268 @@ function debounce(func, wait) {
         clearTimeout(timeout);
         timeout = setTimeout(later, wait);
     };
+}
+
+// ===== LIVE REFRESH SYSTEM =====
+
+// Initialize refresh system
+function initializeRefreshSystem() {
+    console.log('🔄 Initializing live refresh system...');
+    
+    // Load saved auto-refresh preference
+    const savedAutoRefresh = localStorage.getItem('plutus-auto-refresh') === 'true';
+    const savedInterval = parseInt(localStorage.getItem('plutus-refresh-interval')) || 5;
+    
+    // Set initial values
+    refreshIntervalMinutes = savedInterval;
+    document.getElementById('refreshInterval').value = savedInterval;
+    
+    if (savedAutoRefresh) {
+        toggleAutoRefresh();
+    }
+    
+    // Update timestamp every second
+    setInterval(updateTimestamp, 1000);
+}
+
+// Handle manual refresh
+function handleManualRefresh() {
+    console.log('🔄 Manual refresh triggered');
+    
+    const refreshBtn = document.getElementById('manualRefresh');
+    const icon = refreshBtn.querySelector('i');
+    
+    // Add spinning animation
+    refreshBtn.classList.add('spinning');
+    refreshBtn.disabled = true;
+    
+    // Show loading state
+    showLoading(true);
+    
+    // Simulate data fetch delay for realistic UX
+    setTimeout(() => {
+        // Regenerate sample data to simulate new data
+        regenerateVaultData();
+        
+        // Reload current vault
+        loadVaultData(currentVault);
+        
+        // Update timestamp
+        updateTimestamp();
+        
+        // Remove loading states
+        showLoading(false);
+        refreshBtn.classList.remove('spinning');
+        refreshBtn.disabled = false;
+        
+        // Show success notification
+        showNotification('📊 Data refreshed successfully!', 'success');
+        
+        console.log('✅ Manual refresh completed');
+    }, 1500);
+}
+
+// Toggle auto refresh
+function toggleAutoRefresh() {
+    const toggleBtn = document.getElementById('autoRefreshToggle');
+    const icon = toggleBtn.querySelector('i');
+    
+    if (isAutoRefresh) {
+        // Stop auto refresh
+        clearInterval(refreshInterval);
+        refreshInterval = null;
+        isAutoRefresh = false;
+        
+        toggleBtn.classList.remove('active');
+        icon.className = 'fas fa-play';
+        
+        localStorage.setItem('plutus-auto-refresh', 'false');
+        
+        showNotification('⏸️ Auto-refresh stopped', 'warning');
+        console.log('⏸️ Auto-refresh stopped');
+    } else {
+        // Start auto refresh
+        startAutoRefresh();
+        
+        toggleBtn.classList.add('active');
+        icon.className = 'fas fa-pause';
+        
+        localStorage.setItem('plutus-auto-refresh', 'true');
+        
+        showNotification(`▶️ Auto-refresh started (${refreshIntervalMinutes} min)`, 'success');
+        console.log(`▶️ Auto-refresh started - every ${refreshIntervalMinutes} minutes`);
+    }
+}
+
+// Start auto refresh interval
+function startAutoRefresh() {
+    if (refreshInterval) {
+        clearInterval(refreshInterval);
+    }
+    
+    isAutoRefresh = true;
+    const intervalMs = refreshIntervalMinutes * 60 * 1000;
+    
+    refreshInterval = setInterval(() => {
+        console.log('🔄 Auto-refresh triggered');
+        
+        // Regenerate data and reload
+        regenerateVaultData();
+        loadVaultData(currentVault);
+        updateTimestamp();
+        
+        // Show subtle notification
+        showNotification('🔄 Data auto-refreshed', 'success');
+    }, intervalMs);
+}
+
+// Update refresh interval
+function updateRefreshInterval(event) {
+    const newInterval = parseInt(event.target.value);
+    refreshIntervalMinutes = newInterval;
+    
+    localStorage.setItem('plutus-refresh-interval', newInterval.toString());
+    
+    // Restart auto refresh if it's currently active
+    if (isAutoRefresh) {
+        startAutoRefresh();
+        showNotification(`⏱️ Refresh interval updated to ${newInterval} minutes`, 'success');
+    }
+    
+    console.log(`⏱️ Refresh interval set to ${newInterval} minutes`);
+}
+
+// Regenerate vault data to simulate new data
+function regenerateVaultData() {
+    console.log('🔄 Regenerating vault data...');
+    
+    // Add some randomness to simulate market changes
+    Object.keys(VAULT_DATA).forEach(vault => {
+        const data = VAULT_DATA[vault];
+        
+        // Update the last few data points to show "new" activity
+        const recentDays = 3;
+        const flowsLength = data.dailyFlows.length;
+        const navLength = data.navData.length;
+        
+        for (let i = Math.max(0, flowsLength - recentDays); i < flowsLength; i++) {
+            const flow = data.dailyFlows[i];
+            const marketFactor = 0.8 + (Math.random() * 0.4); // ±20% variation
+            
+            flow.deposits = Math.round(flow.deposits * marketFactor);
+            flow.withdrawals = Math.round(flow.withdrawals * marketFactor);
+            flow.netflow = flow.deposits - flow.withdrawals;
+        }
+        
+        // Recalculate NAV based on new flows
+        let cumulativeNAV = data.navData[0].nav;
+        for (let i = 1; i < navLength; i++) {
+            const flow = data.dailyFlows[i];
+            const prevNAV = data.navData[i-1].nav;
+            const dailyReturn = (Math.random() - 0.5) * 0.02; // ±1% daily volatility
+            
+            cumulativeNAV = Math.max(prevNAV + flow.netflow + (prevNAV * dailyReturn), 10000);
+            data.navData[i].nav = Math.round(cumulativeNAV);
+            
+            // Update cummax and drawdown
+            const navHistory = data.navData.slice(0, i + 1).map(d => d.nav);
+            const navCumMax = Math.max(...navHistory);
+            data.navData[i].cummax = navCumMax;
+            data.navData[i].drawdown = ((cumulativeNAV - navCumMax) / navCumMax * 100).toFixed(2);
+        }
+        
+        // Update trade activity for recent days
+        for (let i = Math.max(0, data.tradeActivity.length - recentDays); i < data.tradeActivity.length; i++) {
+            const trade = data.tradeActivity[i];
+            const activityFactor = 0.7 + (Math.random() * 0.6); // ±30% variation
+            
+            trade.trades = Math.floor(trade.trades * activityFactor);
+            trade.volumeUSD = Math.round(trade.volumeUSD * activityFactor);
+        }
+        
+        // Recalculate KPIs
+        const updatedKPIs = calculateKPIsFromData(data);
+        data.kpis = updatedKPIs;
+    });
+    
+    console.log('✅ Vault data regenerated with market simulation');
+}
+
+// Calculate KPIs from data (helper function)
+function calculateKPIsFromData(data) {
+    const dailyReturns = [];
+    for (let i = 1; i < data.navData.length; i++) {
+        const prevNAV = data.navData[i-1].nav;
+        const currNAV = data.navData[i].nav;
+        const dailyReturn = (currNAV - prevNAV) / prevNAV;
+        dailyReturns.push(dailyReturn);
+    }
+    
+    const avgDailyReturn = dailyReturns.reduce((a, b) => a + b, 0) / dailyReturns.length;
+    const stdDev = Math.sqrt(dailyReturns.reduce((sq, n) => sq + Math.pow(n - avgDailyReturn, 2), 0) / dailyReturns.length);
+    const negativeReturns = dailyReturns.filter(r => r < 0);
+    const downstdDev = negativeReturns.length > 0 ? 
+        Math.sqrt(negativeReturns.reduce((sq, n) => sq + Math.pow(n, 2), 0) / negativeReturns.length) : 0;
+    
+    const maxDrawdown = Math.min(...data.navData.map(d => parseFloat(d.drawdown)));
+    const recentTrades = data.tradeActivity.slice(-30).reduce((sum, d) => sum + d.trades, 0);
+    const lastNav = data.navData[data.navData.length - 1].nav;
+    
+    // Calculate last month return
+    const lastMonthData = data.navData.slice(-30);
+    const monthStartNAV = lastMonthData[0].nav;
+    const monthEndNAV = lastMonthData[lastMonthData.length - 1].nav;
+    const lastMonthReturn = ((monthEndNAV - monthStartNAV) / monthStartNAV * 100);
+    
+    return {
+        aum: Math.round(lastNav),
+        monthlyReturn: parseFloat(lastMonthReturn.toFixed(2)),
+        sharpeDaily: (stdDev > 0 ? avgDailyReturn / stdDev : 0).toFixed(3),
+        sharpeAnnual: (stdDev > 0 ? (avgDailyReturn / stdDev) * Math.sqrt(365) : 0).toFixed(2),
+        sortino: (downstdDev > 0 ? avgDailyReturn / downstdDev : 0).toFixed(3),
+        maxDrawdown: maxDrawdown.toFixed(2),
+        trades30d: recentTrades,
+        avgDailyReturn: (avgDailyReturn * 100).toFixed(3),
+        volatility: (stdDev * 100).toFixed(3)
+    };
+}
+
+// Enhanced timestamp update with next refresh countdown
+function updateTimestamp() {
+    const now = new Date();
+    const timestamp = now.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+    
+    let timestampText = `Last updated: ${timestamp}`;
+    
+    // Add countdown if auto-refresh is active
+    if (isAutoRefresh && refreshInterval) {
+        const lastUpdateTime = localStorage.getItem('plutus-last-update');
+        if (lastUpdateTime) {
+            const lastUpdate = new Date(parseInt(lastUpdateTime));
+            const nextRefresh = new Date(lastUpdate.getTime() + (refreshIntervalMinutes * 60 * 1000));
+            const timeUntilRefresh = nextRefresh.getTime() - now.getTime();
+            
+            if (timeUntilRefresh > 0) {
+                const minutesLeft = Math.floor(timeUntilRefresh / 60000);
+                const secondsLeft = Math.floor((timeUntilRefresh % 60000) / 1000);
+                timestampText += ` | Next: ${minutesLeft}:${secondsLeft.toString().padStart(2, '0')}`;
+            } else {
+                timestampText += ` | Refreshing...`;
+            }
+        }
+    }
+    
+    document.getElementById('lastUpdated').textContent = timestampText;
+    
+    // Store current time as last update
+    localStorage.setItem('plutus-last-update', now.getTime().toString());
 }
 
 // Console welcome message

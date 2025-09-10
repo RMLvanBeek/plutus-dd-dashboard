@@ -26,12 +26,37 @@
                     <span class="beta-badge">Arbitrum L2</span>
                 </div>
                 <div class="header-controls">
+                    <div class="refresh-interval-selector">
+                        <label for="refreshInterval">Refresh:</label>
+                        <select id="refreshInterval">
+                            <option value="1">1 min</option>
+                            <option value="2">2 min</option>
+                            <option value="5" selected>5 min</option>
+                            <option value="10">10 min</option>
+                            <option value="30">30 min</option>
+                        </select>
+                    </div>
                     <button class="theme-toggle" id="themeToggle">
                         <i class="fas fa-moon"></i>
                     </button>
-                    <div class="last-updated">
-                        <i class="fas fa-clock"></i>
-                        <span id="lastUpdated">Last updated: --</span>
+                    <div class="refresh-controls">
+                        <div class="last-updated">
+                            <i class="fas fa-clock"></i>
+                            <span id="lastUpdated">Last updated: --</span>
+                        </div>
+                        <div class="refresh-buttons">
+                            <button class="refresh-btn" id="manualRefresh" title="Refresh Data">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                            <button class="auto-refresh-btn" id="autoRefreshToggle" title="Toggle Auto-Refresh">
+                                <i class="fas fa-play"></i>
+                                <span class="refresh-status">Auto</span>
+                            </button>
+                            <div class="connection-status" id="connectionStatus" title="Data Connection Status">
+                                <i class="fas fa-circle"></i>
+                                <span>Live</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

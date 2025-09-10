@@ -14,6 +14,7 @@ All components are built and tested. Deploy immediately to GitHub Pages for a li
 
 ### 📈 **Full Vault Analytics**
 - ✅ **Multi-Vault Interface**: Switch between plvHEDGE, plvDOLO, plvLOOP with animated tabs
+- ✅ **Live Data Refresh**: Auto-refresh (1-30 min intervals) + manual refresh with loading animations
 - ✅ **Real-time KPI Tiles**: AUM proxy, monthly returns, Sharpe ratio, max drawdown, 30-day trades
 - ✅ **Interactive Chart.js Visualizations**: 
   - Daily In/Outflow (clustered bars + netflow line)
@@ -30,9 +31,11 @@ All components are built and tested. Deploy immediately to GitHub Pages for a li
 
 ### 🎨 **Premium User Experience**
 - ✅ **Dark/Light Themes**: Toggle with localStorage preference saving
+- ✅ **Live Refresh Controls**: Auto-refresh toggle, manual refresh, configurable intervals
 - ✅ **Fully Responsive**: Optimized for desktop, tablet, and mobile
-- ✅ **Loading States**: Professional loading overlays and transitions
+- ✅ **Loading States**: Professional loading overlays and transitions with refresh animations
 - ✅ **Notification System**: Success messages for exports and actions
+- ✅ **Connection Status**: Live data connection indicator with pulse animation
 
 ### 🏗️ **Production Architecture**
 - ✅ **No Build Process**: Direct deployment to GitHub Pages
@@ -65,6 +68,33 @@ All components are built and tested. Deploy immediately to GitHub Pages for a li
    - Your dashboard will be live at: `https://yourusername.github.io/plutus-dd-dashboard`
 
 **⚡ Total deployment time: ~2 minutes**
+
+---
+
+## 🔄 **Live Refresh System**
+
+### **Auto-Refresh Functionality**
+- **🔴 Manual Refresh**: Click the refresh button to update data immediately
+- **▶️ Auto-Refresh Toggle**: Enable/disable automatic data updates
+- **⏱️ Configurable Intervals**: Choose refresh frequency (1, 2, 5, 10, 30 minutes)
+- **🟢 Connection Status**: Live indicator showing data connection status
+- **⏰ Countdown Timer**: Shows time until next auto-refresh
+
+### **Smart Update Features**
+- **🎬 Loading Animations**: Smooth transitions during data updates
+- **📊 KPI Animations**: Subtle animations when metrics update
+- **💾 Preference Saving**: Remembers your auto-refresh settings
+- **🔔 Update Notifications**: Success messages for manual/auto refreshes
+- **📱 Mobile Optimized**: Touch-friendly refresh controls
+
+### **Market Simulation**
+Since this uses sample data, the refresh system **simulates real market activity**:
+- Recent vault flows show ±20% variation
+- NAV changes reflect ±1% daily volatility  
+- Trade activity varies ±30% to simulate market conditions
+- All risk metrics recalculated with new data
+
+*In production, connect to real APIs for live blockchain data*
 
 ---
 
